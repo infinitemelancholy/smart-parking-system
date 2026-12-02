@@ -66,10 +66,18 @@ public class ParkingLotService {
             throw new PaymentFailedException("Payment failed for vehicle " + plateNumber + ", exit denied");
         }
 
-        // 4. Close the ticket and release the spot
-        ticket.close(exitTime);
+        // 4. Close the ticket and release the spot.
+        // The ticket came back from the repository, so its spot is a *different* object than
+        // the one held in this.spots. Releasing that copy would leave the managed instance
+        // occupied: getAvailableSpots() would under-report and saveSpots() would persist the
+        // spot as occupied, leaking it across restarts. Release the managed instance instead.
         ParkingSpot spot = ticket.getSpot();
-        spot.release();
+        ParkingSpot managedSpot = spots.stream()
+                .filter(candidate -> candidate.getSpotId().equals(spot.getSpotId()))
+                .findFirst()
+                .orElse(spot);
+        ticket.close(exitTime);
+        managedSpot.release();
 
         // 5. Generate record and save to repository
         ParkingRecord record = new ParkingRecord(ticket.getTicketId(), plateNumber, spot.getSpotId(),

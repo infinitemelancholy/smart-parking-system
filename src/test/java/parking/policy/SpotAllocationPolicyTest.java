@@ -18,9 +18,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class PreferredSpotAllocationPolicyTest {
+class SpotAllocationPolicyTest {
 
-    private final PreferredSpotAllocationPolicy policy = new PreferredSpotAllocationPolicy();
+    private final SpotAllocationPolicy policy = new FirstFitSpotAllocationPolicy();
 
     /** Mirrors Main's default layout: compact spots first, charging spots last. */
     private List<ParkingSpot> defaultLayout() {
@@ -108,5 +108,32 @@ class PreferredSpotAllocationPolicyTest {
         ParkingSpot allocated = policy.allocate(new ElectricCar("HK7777"), spots);
         assertEquals("E01", allocated.getSpotId());
         assertTrue(allocated.isAvailable());
+    }
+
+    /**
+     * Regression guard: for a vehicle whose preferred type is also its only legal type,
+     * allocation must stay plain first-fit. Contract requirement "第一个可用车位" is met.
+     */
+    @Test
+    void carTakesFirstCompactEvenWhenLaterCompactIsFree() {
+        List<ParkingSpot> spots = defaultLayout();
+        ParkingSpot allocated = policy.allocate(new Car("HK1234"), spots);
+        assertEquals("C01", allocated.getSpotId());
+    }
+
+    @Test
+    void carTakesSecondCompactOnceFirstIsTaken() {
+        List<ParkingSpot> spots = defaultLayout();
+        spots.get(0).park(new Car("HK1111"));
+
+        ParkingSpot allocated = policy.allocate(new Car("HK2222"), spots);
+        assertEquals("C02", allocated.getSpotId());
+    }
+
+    @Test
+    void motorcycleAlsoTakesFirstCompact() {
+        List<ParkingSpot> spots = defaultLayout();
+        ParkingSpot allocated = policy.allocate(new Motorcycle("HK5555"), spots);
+        assertEquals("C01", allocated.getSpotId());
     }
 }

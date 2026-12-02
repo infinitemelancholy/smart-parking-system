@@ -8,7 +8,7 @@ import parking.model.EvSpot;
 import parking.model.LargeSpot;
 import parking.model.ParkingSpot;
 import parking.policy.FeeStrategyFactory;
-import parking.policy.PreferredSpotAllocationPolicy;
+import parking.policy.FirstFitSpotAllocationPolicy;
 import parking.policy.SpotAllocationPolicy;
 import parking.repository.FileParkingRepository;
 import parking.repository.ParkingRepository;
@@ -32,7 +32,7 @@ public class Main{
         Scanner scanner=new Scanner(System.in);
         PaymentService paymentService=new ConsolePaymentService(scanner);
         FeeStrategyFactory feeStrategyFactory=new FeeStrategyFactory();
-        SpotAllocationPolicy allocationPolicy=new PreferredSpotAllocationPolicy();
+        SpotAllocationPolicy allocationPolicy=new FirstFitSpotAllocationPolicy();
         ParkingLotService service=new ParkingLotService(repository,allocationPolicy,feeStrategyFactory,spots,paymentService);
         new ConsoleUI(service,scanner).start();
     }

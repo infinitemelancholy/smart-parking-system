@@ -1,62 +1,65 @@
-# 智能停车场管理系统 (Smart Parking System)
+# Smart Parking System
 
-EE3206 小组作业。一个基于 Java 21 的控制台停车场管理系统，采用分层架构，实现了车辆入场/出场、车位分配、多种计费策略、数据持久化与异常处理。
-
----
-
-## 目录
-
-- [快速开始](#快速开始)
-- [项目结构](#项目结构)
-- [类图](#类图)
-- [OOD 设计说明](#ood-设计说明)
-- [对象模型详解（A 部分）](#对象模型详解a-部分)
-- [业务服务与计费策略（B 部分）](#业务服务与计费策略b-部分)
-- [持久化与控制台界面（C 部分）](#持久化与控制台界面c-部分)
-- [异常处理](#异常处理)
-- [三人分工](#三人分工)
-- [演示步骤](#演示步骤)
-- [测试结果](#测试结果)
+EE3206 group project. A layered, console-based parking lot management system written in Java 21.
+It supports vehicle check-in and check-out, spot allocation, three fee strategies, file-based
+persistence and centralised exception handling.
 
 ---
 
-## 快速开始
+## Table of Contents
 
-### 环境要求
+- [Quick Start](#quick-start)
+- [Project Structure](#project-structure)
+- [Class Diagram](#class-diagram)
+- [OOD Design](#ood-design)
+- [Object Model (Member A)](#object-model-member-a)
+- [Business Service and Fee Strategies (Member B)](#business-service-and-fee-strategies-member-b)
+- [Persistence and Console UI (Member C)](#persistence-and-console-ui-member-c)
+- [Exception Handling](#exception-handling)
+- [Team Division](#team-division)
+- [Demo Steps](#demo-steps)
+- [Test Results](#test-results)
 
-| 项目 | 版本 |
+---
+
+## Quick Start
+
+### Requirements
+
+| Item | Version |
 |---|---|
-| JDK | 21 或以上 |
-| Maven | 3.8 或以上 |
+| JDK | 21 or above |
+| Maven | 3.8 or above |
 
-### 编译
+### Build
 
 ```bash
 mvn clean package
 ```
 
-### 运行
+### Run
 
 ```bash
-# 方式一（推荐）：Maven exec
+# Option 1 (recommended): Maven exec
 mvn exec:java -Dexec.mainClass=parking.Main
 
-# 方式二：java -cp
+# Option 2: java -cp
 mvn clean package
 java -cp target/classes parking.Main
 
-# 方式三：java -jar
+# Option 3: executable jar
 mvn clean package
 java -jar target/parking-system-1.0-SNAPSHOT.jar
 ```
 
-程序默认把数据写入工作目录下的 `data/`。也可以传入自定义目录：
+By default data is written to `data/` under the working directory. A custom directory can be
+passed as the first argument:
 
 ```bash
 java -cp target/classes parking.Main ./mydata
 ```
 
-### 运行测试
+### Run the tests
 
 ```bash
 mvn test
@@ -64,70 +67,71 @@ mvn test
 
 ---
 
-## 项目结构
+## Project Structure
 
 ```text
 smart-parking-system/
 ├── pom.xml
 ├── README.md
 ├── docs/
-│   ├── OOD.md                  ← OOD 设计说明（继承/多态/接口/策略/异常）
-│   ├── class-diagram.md        ← 类图（Mermaid）
-│   ├── model-design.md         ← A：对象模型一页说明
-│   └── demo-script.md          ← 演示步骤与预期输出
-├── demo.ps1                    ← 一键演示脚本（自动跑完整流程）
-├── data/                       ← 运行时自动生成
+│   ├── OOD.md                  OOD design note (inheritance / polymorphism / interfaces / strategy / exceptions)
+│   ├── class-diagram.md        full class diagram and sequence diagram (Mermaid)
+│   ├── model-design.md         Member A: one-page object model note
+│   └── demo-script.md          demo steps with expected output
+├── demo.ps1                    one-command demo script (runs the whole flow)
+├── data/                       created automatically at runtime
 │   ├── spots.txt
 │   ├── active_tickets.txt
 │   └── records.txt
 └── src/
     ├── main/java/parking/
-    │   ├── Main.java                    ← C：程序入口与依赖组装
-    │   ├── model/                       ← A：领域模型
-    │   │   ├── Vehicle.java             抽象类
+    │   ├── Main.java                    C: entry point and wiring
+    │   ├── model/                       A: domain model
+    │   │   ├── Vehicle.java             abstract class
     │   │   ├── Car.java  Motorcycle.java  Truck.java  ElectricCar.java
-    │   │   ├── ParkingSpot.java         抽象类
+    │   │   ├── ParkingSpot.java         abstract class
     │   │   ├── CompactSpot.java  LargeSpot.java  EvSpot.java
     │   │   ├── Ticket.java  ParkingRecord.java
     │   │   └── VehicleType.java  SpotType.java  TicketStatus.java  FeeType.java
-    │   ├── policy/                      ← B：计费与分配策略
+    │   ├── policy/                      B: fee and allocation strategies
     │   │   ├── FeeStrategy.java  HourlyFeeStrategy.java
     │   │   ├── DailyFeeStrategy.java  MemberFeeStrategy.java
     │   │   ├── FeeStrategyFactory.java
-    │   │   ├── SpotAllocationPolicy.java  FirstFit / PreferredSpotAllocationPolicy.java
-    │   ├── service/                     ← B：业务服务
+    │   │   ├── SpotAllocationPolicy.java  FirstFitSpotAllocationPolicy.java
+    │   ├── service/                     B: business service
     │   │   ├── ParkingLotService.java
-    │   │   └── PaymentService.java      支付接口
-    │   ├── repository/                  ← C：持久化
-    │   │   ├── ParkingRepository.java   仓库接口
+    │   │   └── PaymentService.java      payment interface
+    │   ├── repository/                  C: persistence
+    │   │   ├── ParkingRepository.java   repository interface
     │   │   └── FileParkingRepository.java
-    │   ├── ui/                          ← C：控制台界面
+    │   ├── ui/                          C: console layer
     │   │   ├── ConsoleUI.java
     │   │   ├── InputValidator.java
     │   │   └── ConsolePaymentService.java
     │   ├── util/
     │   │   └── DateTimeUtil.java
-    │   └── exception/                   ← A/B/C 各自的异常
-    │       ├── SpotOccupiedException.java        (A)
-    │       ├── SpotTypeMismatchException.java    (A)
-    │       ├── NoAvailableSpotException.java     (B)
-    │       ├── VehicleAlreadyParkedException.java (B)
-    │       ├── VehicleNotParkedException.java    (B)
-    │       ├── PaymentFailedException.java       (B)
-    │       ├── RepositoryException.java          (C)
-    │       └── InvalidInputException.java        (C)
+    │   └── exception/                   exceptions owned by A / B / C
+    │       ├── SpotOccupiedException.java          (A)
+    │       ├── SpotTypeMismatchException.java      (A)
+    │       ├── NoAvailableSpotException.java       (B)
+    │       ├── VehicleAlreadyParkedException.java  (B)
+    │       ├── VehicleNotParkedException.java      (B)
+    │       ├── PaymentFailedException.java         (B)
+    │       ├── RepositoryException.java            (C)
+    │       └── InvalidInputException.java          (C)
     └── test/java/parking/
         ├── model/ModelTest.java                         (A)
+        ├── policy/SpotAllocationPolicyTest.java         (B)
         ├── service/ParkingLotServiceTest.java           (B)
         ├── repository/FileParkingRepositoryTest.java    (C)
         ├── ui/InputValidatorTest.java                   (C)
         └── integration/ParkingFlowIntegrationTest.java  (C)
 ```
 
-### 分层依赖方向
+### Layering and dependency direction
 
 ```text
-        Main (组装)
+        Main (wiring)
            │
       ┌────┴─────┐
       ▼          ▼
@@ -139,27 +143,29 @@ smart-parking-system/
       └──────────┴────────┴──► model/ + exception/
 ```
 
-依赖严格单向：**上层依赖下层，下层不依赖上层**。`model` 不依赖任何其他包，`policy`/`service` 只依赖 `model`、`exception` 和接口，`ui` 依赖 `service` 与 `model`。
+Dependencies are strictly one-way: **upper layers depend on lower layers, never the reverse.**
+`model` depends on nothing else, `policy` and `service` depend only on `model`, `exception` and
+interfaces, and `ui` depends on `service` and `model`.
 
 ---
 
-## 类图
+## Class Diagram
 
-完整类图见 [docs/class-diagram.md](docs/class-diagram.md)。下面是核心结构：
+The full diagram lives in [docs/class-diagram.md](docs/class-diagram.md). The core structure:
 
 ```text
                     ┌──────────────────┐
-                    │  Vehicle (抽象)   │
+                    │  Vehicle (abstract) │
                     │ -plateNumber     │
                     │ -type            │
-                    │ +canParkIn()     │◄──── 多态核心
+                    │ +canParkIn()     │◄──── polymorphic core
                     └────────┬─────────┘
              ┌───────────┬───┴────┬─────────────┐
              ▼           ▼        ▼             ▼
           Car      Motorcycle   Truck     ElectricCar
 
                     ┌──────────────────┐
-                    │ ParkingSpot(抽象) │
+                    │ ParkingSpot(abstract) │
                     │ -spotId          │
                     │ -type            │
                     │ -currentVehicle  │
@@ -171,104 +177,108 @@ smart-parking-system/
         CompactSpot  LargeSpot    EvSpot
 
    Vehicle.canParkIn(spot)  ◄──►  ParkingSpot.canPark(vehicle)
-              双向多态协作，服务层不写任何车型判断
+              two-way polymorphic collaboration; no vehicle-type checks in the service layer
 ```
 
 ---
 
-## OOD 设计说明
+## OOD Design
 
-详见 [docs/OOD.md](docs/OOD.md)。要点如下。
+Full write-up in [docs/OOD.md](docs/OOD.md). The key points:
 
-### 1. 继承（Inheritance）
+### 1. Inheritance
 
-`Vehicle` 和 `ParkingSpot` 是两个抽象基类，各自派生出具体子类：
+`Vehicle` and `ParkingSpot` are the two abstract base classes:
 
-- `Vehicle` → `Car`、`Motorcycle`、`Truck`、`ElectricCar`
-- `ParkingSpot` → `CompactSpot`、`LargeSpot`、`EvSpot`
+- `Vehicle` → `Car`, `Motorcycle`, `Truck`, `ElectricCar`
+- `ParkingSpot` → `CompactSpot`, `LargeSpot`, `EvSpot`
 
-基类封装了所有共同字段与不变式，子类只负责表达"自己能停哪类车位"这一差异。
+Each base class holds the shared fields and invariants; subclasses express only the difference
+"which spots can I use".
 
-### 2. 多态（Polymorphism）
+### 2. Polymorphism
 
-**车位匹配完全通过多态完成，服务层没有任何 `if (vehicle instanceof Car)` 这类判断。**
+**Spot matching is done entirely through polymorphism. There is no `if (vehicle instanceof Car)`
+anywhere in the service layer.**
 
 ```java
-// ParkingSpot —— 车位问车辆：你能停我吗？
+// ParkingSpot — the spot asks the vehicle: can you park here?
 public boolean canPark(Vehicle vehicle) {
     return vehicle != null && vehicle.canParkIn(this);
 }
 
-// Car —— 车辆自己决定
+// Car — the vehicle decides for itself
 @Override
 public boolean canParkIn(ParkingSpot spot) {
     return spot.getType() == SpotType.COMPACT;
 }
 ```
 
-分配车位时代码只写：
+Allocation code only ever writes:
 
 ```java
-spot.canPark(vehicle)   // 不知道、也不需要知道具体是什么车型
+spot.canPark(vehicle)   // does not know, and does not need to know, the concrete vehicle type
 ```
 
-`PreferredSpotAllocationPolicy` 额外读一次 `vehicle.getPreferredSpotType()`（同样是多态调用），两层都**没有任何 `instanceof` 或 `switch` 车型判断**。
+Adding a new vehicle type (a bus, say) means adding one `Vehicle` subclass and **changing no
+existing code** — the open/closed principle in practice.
 
-新增一个车型（例如公交车）只需新增一个 `Vehicle` 子类，**不需要修改任何已有代码**——这正是开闭原则（OCP）的体现。
+### 3. Interfaces and dependency inversion (DIP)
 
-### 3. 接口与依赖倒置（DIP）
-
-| 接口 | 定义者 | 实现者 | 作用 |
+| Interface | Defined by | Implemented by | Purpose |
 |---|---|---|---|
-| `FeeStrategy` | B | `HourlyFeeStrategy` / `DailyFeeStrategy` / `MemberFeeStrategy` | 计费可替换 |
-| `SpotAllocationPolicy` | B | `FirstFitSpotAllocationPolicy`、`PreferredSpotAllocationPolicy` | 分配算法可替换 |
-| `PaymentService` | B | `ConsolePaymentService` | 服务层不依赖控制台 |
-| `ParkingRepository` | C | `FileParkingRepository` | 服务层不依赖文件系统 |
+| `FeeStrategy` | B | `HourlyFeeStrategy` / `DailyFeeStrategy` / `MemberFeeStrategy` | fee calculation is replaceable |
+| `SpotAllocationPolicy` | B | `FirstFitSpotAllocationPolicy` | allocation algorithm is replaceable |
+| `PaymentService` | B | `ConsolePaymentService` | service layer does not depend on the console |
+| `ParkingRepository` | C | `FileParkingRepository` | service layer does not depend on the file system |
 
-`ParkingLotService` 的构造器只接收接口类型，不接收任何具体实现。所以：
+The `ParkingLotService` constructor accepts interface types only, never concrete implementations.
+As a result:
 
-- B 写测试时用内存假仓库 `FakeRepository`，**完全不依赖 C 的文件实现**；
-- `PaymentService` 让服务层不碰 `Scanner`，测试时传入 lambda `amount -> true` 即可。
+- B's tests use an in-memory `FakeRepository` and **never touch C's file implementation**;
+- `PaymentService` keeps `Scanner` out of the service layer, so tests can just pass `amount -> true`.
 
-### 4. 策略模式（Strategy）
+### 4. Strategy pattern
 
-计费与车位分配都是典型的策略模式：
+Both fee calculation and spot allocation are classic Strategy:
 
 ```text
 ParkingLotService ──┬──► FeeStrategyFactory ──► FeeStrategy ──┬──► HourlyFeeStrategy
                     │                                        ├──► DailyFeeStrategy
                     │                                        └──► MemberFeeStrategy
-                    └──► SpotAllocationPolicy ──────────────► PreferredSpotAllocationPolicy
+                    └──► SpotAllocationPolicy ──────────────► FirstFitSpotAllocationPolicy
 ```
 
-上下文（`ParkingLotService`）在运行时通过工厂选择具体策略，策略之间互不感知。
+The context (`ParkingLotService`) selects a concrete strategy at runtime through a factory; the
+strategies are unaware of each other.
 
-### 5. 计费规则
+### 5. Fee rules
 
-| 策略 | 规则 | 实测 |
+| Strategy | Rule | Measured result |
 |---|---|---|
-| `HourlyFeeStrategy` | 5.0 / 小时，**不足一小时按一小时** | 61 分钟 → 2 小时 → 10.00 |
-| `DailyFeeStrategy` | 30.0 / 天，**不足一天按一天** | 25 小时 → 2 天 → 60.00 |
-| `MemberFeeStrategy` | 月卡会员，出场费用恒为 0 | 100 小时 → 0.00 |
+| `HourlyFeeStrategy` | 5.0 per hour, **any part hour counts as a full hour** | 61 min → 2 h → 10.00 |
+| `DailyFeeStrategy` | 30.0 per day, **any part day counts as a full day** | 25 h → 2 d → 60.00 |
+| `MemberFeeStrategy` | monthly member, always 0 on exit | 100 h → 0.00 |
 
-### 6. 单一职责与信息专家
+### 6. Single responsibility and information expert
 
-每个类只做一件事：
+Each class does one job:
 
-- `Vehicle` / `ParkingSpot` 只管自身状态与匹配规则；
-- `ParkingLotService` 只管编排业务流程，不写计费公式、不写文件 IO；
-- `FileParkingRepository` 只管读写磁盘；
-- `ConsoleUI` 只管输入输出与异常提示。
+- `Vehicle` / `ParkingSpot` own only their own state and matching rules;
+- `ParkingLotService` only orchestrates the flow — no fee formula, no file IO;
+- `FileParkingRepository` only reads and writes disk;
+- `ConsoleUI` only handles input, output and error messages.
 
-数据由最了解它的对象负责 —— 例如"车辆能否停某车位"由 `Vehicle` 回答，而不是由服务层判断。
+Data is owned by the object that knows it best — "can this vehicle use this spot?" is answered by
+`Vehicle`, not judged by the service layer.
 
 ---
 
-## 对象模型详解（A 部分）
+## Object Model (Member A)
 
-完整版见 [docs/model-design.md](docs/model-design.md)。
+Full version in [docs/model-design.md](docs/model-design.md).
 
-### 继承关系
+### Inheritance
 
 ```text
 Vehicle (abstract)                ParkingSpot (abstract)
@@ -278,145 +288,165 @@ Vehicle (abstract)                ParkingSpot (abstract)
  └── ElectricCar
 ```
 
-**多态体现在哪里：** `Vehicle` 声明抽象方法 `canParkIn(ParkingSpot)`，四个子类各自实现；`ParkingSpot.park()` 调用该方法而不是判断车型，因此"谁能停哪里"的规则分散在各自的子类中，新增车型无需改动服务层。
+**Where polymorphism shows up:** `Vehicle` declares the abstract method `canParkIn(ParkingSpot)`
+and each of the four subclasses implements it; `ParkingSpot.park()` calls that method instead of
+inspecting the vehicle type, so the "who can park where" rule lives in the subclasses and adding a
+vehicle type never touches the service layer.
 
-### 车位匹配规则
+### Spot matching rules
 
-| 车辆类型 | 可停车位类型 | 偏好类型 |
+| Vehicle type | Allowed spot types | Preferred type |
 |---|---|---|
-| `Car`（小汽车） | `COMPACT` | `COMPACT` |
-| `Motorcycle`（摩托车） | `COMPACT` | `COMPACT` |
-| `Truck`（卡车） | `LARGE` | `LARGE` |
-| `ElectricCar`（电动车） | `EV`、`COMPACT` | `EV` |
+| `Car` | `COMPACT` | `COMPACT` |
+| `Motorcycle` | `COMPACT` | `COMPACT` |
+| `Truck` | `LARGE` | `LARGE` |
+| `ElectricCar` | `EV`, `COMPACT` | `EV` |
 
-**选位算法（`PreferredSpotAllocationPolicy`，`Main` 默认装配）：**
+### Allocation algorithm (`FirstFitSpotAllocationPolicy`)
 
-1. **偏好趟**：第一个"可用、类型 = 偏好类型、且 `canPark()` 为真"的车位；
-2. **回退趟**：偏好趟找不到时，退回第一个"可用且 `canPark()` 为真"的车位。
+Two passes, both honouring the hard compatibility rule `canPark()`:
 
-因此电动车会拿到充电车位 E01，而不是排在前面、同样可停的 C02；充电位满时它仍能停普通位，不会被拒之门外。偏好趟同样经过 `canPark()` 校验，所以**偏好不会突破兼容规则**——卡车偏好 `LARGE`，但绝不会因此进入普通位。
+1. **Preferred pass** — the first available spot whose type equals
+   `vehicle.getPreferredSpotType()`.
+2. **Fallback pass** — the first available spot the vehicle can legally use.
 
-`FirstFitSpotAllocationPolicy` 保留了"只取第一个可用车位"的纯贪心行为（电动车在这种情况下会拿到 C02），`Main` 里换一行即可切回。两者都满足任务书"第一个可用车位"的硬性要求。
+So an electric car takes charging spot `E01` rather than the earlier, also-legal `C02`; and when
+all charging spots are taken it still falls back to a compact spot instead of being turned away.
 
-### 核心不变式
+The preferred pass is itself guarded by `canPark()`, so a preference can never override a
+compatibility rule: a truck prefers `LARGE` and therefore never lands on a compact spot. For
+`Car`, `Motorcycle` and `Truck` the preferred type is also the only legal type, so both passes pick
+the same spot and the behaviour is plain first-fit, as the contract requires.
 
-| 类 | 不变式 |
+### Core invariants
+
+| Class | Invariant |
 |---|---|
-| `Vehicle` | 车牌号不能为 `null` 或全空白；同车牌即视为相等（`equals` / `hashCode` 按车牌实现） |
-| `ParkingSpot` | 已占用时再 `park()` 抛 `SpotOccupiedException`；类型不匹配抛 `SpotTypeMismatchException` |
-| `Ticket` | 构造时状态为 `ACTIVE`；`close()` 后状态变为 `CLOSED` 并记录出场时间 |
+| `Vehicle` | Plate number cannot be `null` or blank; equal plate means equal vehicle (`equals` / `hashCode` by plate) |
+| `ParkingSpot` | Parking on an occupied spot throws `SpotOccupiedException`; a type mismatch throws `SpotTypeMismatchException` |
+| `Ticket` | Constructed with status `ACTIVE`; `close()` sets `CLOSED` and records the exit time |
 
 ---
 
-## 业务服务与计费策略（B 部分）
+## Business Service and Fee Strategies (Member B)
 
-### `ParkingLotService` 的七个方法
+### The seven `ParkingLotService` methods
 
-| 方法 | 说明 | 抛出异常 |
+| Method | Description | Throws |
 |---|---|---|
-| `parkVehicle(Vehicle)` | 入场：查重 → 分配车位 → 建票 → 落库 | `VehicleAlreadyParkedException`、`NoAvailableSpotException` |
-| `exitVehicle(String, FeeType, LocalDateTime)` | 出场：查票 → 计费 → 支付 → 关票 → 释放车位 → 生成记录 | `VehicleNotParkedException`、`PaymentFailedException` |
-| `getAvailableSpots()` | 查询空车位 | — |
-| `getActiveTickets()` | 查询当前在场车辆 | — |
-| `getRecords()` | 查询全部停车记录 | — |
-| `getTotalRevenue()` | 统计总收入 | — |
-| `findActiveTicket(String)` | 按车牌查在场票据 | — |
+| `parkVehicle(Vehicle)` | check-in: duplicate check → allocate spot → create ticket → persist | `VehicleAlreadyParkedException`, `NoAvailableSpotException` |
+| `exitVehicle(String, FeeType, LocalDateTime)` | check-out: find ticket → calculate fee → pay → close ticket → release spot → write record | `VehicleNotParkedException`, `PaymentFailedException` |
+| `getAvailableSpots()` | list free spots | — |
+| `getActiveTickets()` | list currently parked vehicles | — |
+| `getRecords()` | list all parking records | — |
+| `getTotalRevenue()` | total revenue | — |
+| `findActiveTicket(String)` | find an active ticket by plate | — |
 
-### 入场流程
+### Check-in flow
 
 ```text
 parkVehicle(vehicle)
-  ├─ 1. repository.findActiveTicketByPlate() 已存在 → VehicleAlreadyParkedException
-  ├─ 2. allocationPolicy.allocate(vehicle, spots) 找不到 → NoAvailableSpotException
+  ├─ 1. repository.findActiveTicketByPlate() exists → VehicleAlreadyParkedException
+  ├─ 2. allocationPolicy.allocate(vehicle, spots) finds nothing → NoAvailableSpotException
   ├─ 3. spot.park(vehicle)
   ├─ 4. new Ticket(id, vehicle, spot, now)
   ├─ 5. repository.saveActiveTicket(ticket)
   └─ 6. repository.saveSpots(spots)
 ```
 
-### 出场流程
+### Check-out flow
 
 ```text
 exitVehicle(plate, feeType, exitTime)
-  ├─ 1. findActiveTicketByPlate() 不存在 → VehicleNotParkedException
+  ├─ 1. findActiveTicketByPlate() missing → VehicleNotParkedException
   ├─ 2. feeStrategyFactory.getStrategy(feeType).calculateFee(ticket, exitTime)
-  ├─ 3. paymentService.pay(fee) 返回 false → PaymentFailedException（车位保留）
+  ├─ 3. paymentService.pay(fee) returns false → PaymentFailedException (spot stays occupied)
   ├─ 4. ticket.close(exitTime)
-  ├─ 5. 释放车位（见下方说明）
+  ├─ 5. release the spot (see the note below)
   ├─ 6. new ParkingRecord(...)
   ├─ 7. repository.saveRecord(record)
   ├─ 8. repository.removeActiveTicket(plate)
   └─ 9. repository.saveSpots(spots)
 ```
 
-> **注意（已修复的缺陷）**：`repository.findActiveTicketByPlate()` 会从磁盘**重新解析**出一个 `Ticket`，它携带的 `ParkingSpot` 是新对象，与 `ParkingLotService.spots` 里的不是同一个实例。若直接 `ticket.getSpot().release()`，内存中真正被管理的车位仍标记为占用，并会被 `saveSpots()` 写回磁盘，造成车位永久泄漏。
+> **Note (a defect that was found and fixed):** `repository.findActiveTicketByPlate()` re-parses a
+> `Ticket` from disk, so the `ParkingSpot` it carries is a different instance from the one held in
+> `ParkingLotService.spots`. Calling `ticket.getSpot().release()` therefore left the managed spot
+> still marked as occupied, and `saveSpots()` wrote that back to disk — a permanently leaked spot.
 >
-> 修复方式是：按 `spotId` 从 `spots` 列表中取出被管理的那一个实例再释放。这个缺陷由 C 的集成测试捕获（`ParkingFlowIntegrationTest`），已修复并回归通过。
+> The fix looks the managed instance up by `spotId` before releasing it. The defect was caught by
+> C's integration test `ParkingFlowIntegrationTest` and is covered by a regression test.
 
-### 支付失败的处理
+### Payment failure
 
-支付发生在关票和释放车位**之前**，因此支付失败时：
+Payment happens **before** the ticket is closed and the spot released, so on failure:
 
-- 票据仍为 `ACTIVE`
-- 车位仍被占用
-- 不产生停车记录
+- the ticket stays `ACTIVE`
+- the spot stays occupied
+- no parking record is produced
 
-用户可以直接重试出场，不会丢数据。
+The user can simply retry the check-out; nothing is lost.
 
 ---
 
-## 持久化与控制台界面（C 部分）
+## Persistence and Console UI (Member C)
 
-### 数据文件格式
+### Data file format
 
-三个文件都是 UTF-8、英文逗号分隔、一行一条记录。文件不存在时自动创建，父目录不存在时自动创建。
+All three files are UTF-8, comma separated, one record per line. A missing file — or a missing
+parent directory — is created automatically.
 
-**`data/spots.txt`** — 车位状态
+**`data/spots.txt`** — spot state
 
 ```text
-车位编号,车位类型,是否占用(1/0),当前车牌,当前车型
+spotId,type,occupied(1/0),currentPlate,currentVehicleType
 C01,COMPACT,0,,
 C01,COMPACT,1,HK1234,CAR
 L01,LARGE,0,,
 E01,EV,0,,
 ```
 
-**`data/active_tickets.txt`** — 在场票据
+**`data/active_tickets.txt`** — active tickets
 
 ```text
-票据编号,车牌,车型,车位编号,车位类型,入场时间
+ticketId,plate,vehicleType,spotId,spotType,entryTime
 66fc86d4,HK1234,CAR,C01,COMPACT,2026-12-02T20:13:11.2229567
 ```
 
-**`data/records.txt`** — 停车记录（只追加）
+**`data/records.txt`** — parking records (append only)
 
 ```text
-票据编号,车牌,车位编号,入场时间,出场时间,费用,计费类型
+ticketId,plate,spotId,entryTime,exitTime,fee,feeType
 66fc86d4,HK1234,C01,2026-12-02T20:13:11.2229567,2026-12-02T23:13:00,15.0,HOURLY
 ```
 
-时间使用 `ISO_LOCAL_DATE_TIME` 存储（无歧义、可排序），界面展示时再转成 `yyyy-MM-dd HH:mm`。
+Times are stored with `ISO_LOCAL_DATE_TIME` (unambiguous and sortable) and converted to
+`yyyy-MM-dd HH:mm` only for display.
 
-### 写入安全性
+### Write safety
 
-`writeLines()` 采用**临时文件 + 原子替换**：
+`writeLines()` uses **temporary file plus atomic replace**:
 
 ```java
 Files.write(tempFile, lines, ...);
 try {
     Files.move(tempFile, file, REPLACE_EXISTING, ATOMIC_MOVE);
 } catch (AtomicMoveNotSupportedException e) {
-    Files.move(tempFile, file, REPLACE_EXISTING);   // 降级
+    Files.move(tempFile, file, REPLACE_EXISTING);   // fallback
 }
 ```
 
-这样即使写入过程中程序崩溃，原文件也不会被截断成半截内容。
+so a crash mid-write can never leave the real file truncated.
 
-### 数据恢复
+### Data restore
 
-`loadSpots()` 不只是读字段，而是**重建对象图**：根据类型创建对应子类（`CompactSpot` / `LargeSpot` / `EvSpot`），若标记为占用则重建车辆对象并调用 `park()` 还原占用状态。`parseTicket()` 同理。读取过程中任何格式错误都会被包装成 `RepositoryException`，不会把原始异常泄漏给界面。
+`loadSpots()` does not merely read fields — it **rebuilds the object graph**: it instantiates the
+right subclass (`CompactSpot` / `LargeSpot` / `EvSpot`), and if the row is marked occupied it
+reconstructs the vehicle and calls `park()` to restore the occupied state. `parseTicket()` works
+the same way. Any format error while reading is wrapped into `RepositoryException`, never leaked to
+the UI as a raw exception.
 
-### 控制台菜单
+### Console menu
 
 ```text
 ===== Smart Parking System =====
@@ -429,11 +459,11 @@ try {
 7. Quit
 ```
 
-### 默认车位
+### Default spots
 
-首次运行时 `Main` 自动创建 14 个车位：
+On first run `Main` creates 14 spots:
 
-| 类型 | 数量 | 编号 |
+| Type | Count | IDs |
 |---|---|---|
 | `COMPACT` | 8 | C01–C08 |
 | `LARGE` | 2 | L01–L02 |
@@ -441,22 +471,23 @@ try {
 
 ---
 
-## 异常处理
+## Exception Handling
 
-全部自定义异常继承 `RuntimeException`，统一放在 `parking.exception` 包。
+All custom exceptions extend `RuntimeException` and live in `parking.exception`.
 
-| 异常 | 负责 | 何时抛出 | 捕获位置 |
+| Exception | Owner | Thrown when | Caught in |
 |---|---|---|---|
-| `SpotOccupiedException` | A | 车位已占用还停车 | `ConsoleUI` |
-| `SpotTypeMismatchException` | A | 车型与车位类型不匹配 | `ConsoleUI` |
-| `NoAvailableSpotException` | B | 没有可用车位 | `ConsoleUI` |
-| `VehicleAlreadyParkedException` | B | 同一车牌重复入场 | `ConsoleUI` |
-| `VehicleNotParkedException` | B | 未入场车辆出场 | `ConsoleUI` |
-| `PaymentFailedException` | B | 支付失败 | `ConsoleUI` |
-| `RepositoryException` | C | 文件读写失败或格式损坏 | `ConsoleUI` |
-| `InvalidInputException` | C | 用户输入非法 | `ConsoleUI` |
+| `SpotOccupiedException` | A | parking on an occupied spot | `ConsoleUI` |
+| `SpotTypeMismatchException` | A | vehicle type does not match the spot | `ConsoleUI` |
+| `NoAvailableSpotException` | B | no spot can take the vehicle | `ConsoleUI` |
+| `VehicleAlreadyParkedException` | B | same plate checks in twice | `ConsoleUI` |
+| `VehicleNotParkedException` | B | checking out a vehicle that is not parked | `ConsoleUI` |
+| `PaymentFailedException` | B | payment declined | `ConsoleUI` |
+| `RepositoryException` | C | file IO failure or corrupted data | `ConsoleUI` |
+| `InvalidInputException` | C | invalid user input | `ConsoleUI` |
 
-**唯一捕获点**是 `ConsoleUI.start()`。它按层次捕获，保证程序**永远不会因异常崩溃**：
+**The single catch point is `ConsoleUI.start()`.** It catches in layers, so the program **never
+crashes on an exception**:
 
 ```java
 try {
@@ -465,83 +496,77 @@ try {
     System.out.println("[Input error] " + e.getMessage());
 } catch (RepositoryException e) {
     System.out.println("[Storage error] " + e.getMessage());
-} catch (RuntimeException e) {          // 覆盖全部业务异常
+} catch (RuntimeException e) {          // covers every business exception
     System.out.println("[Error] " + messageOf(e));
 } catch (Exception e) {
     System.out.println("[System error] " + e.getMessage());
 }
 ```
 
-实测：输入非法菜单、空车牌、重复入场、未入场出场，程序均打印友好提示并返回菜单，不崩溃。
+Verified: an invalid menu choice, a blank plate, a duplicate check-in and a check-out of an
+unknown plate all print a friendly message and return to the menu — no crash.
 
 ---
 
-## 三人分工
+## Team Division
 
-| 成员 | GitHub | 负责内容 |
+| Member | GitHub | Responsibility |
 |---|---|---|
-| **DONG YIFEI** | [@3314621344](https://github.com/3314621344) | **领域模型与车位匹配**：`Vehicle` 及 4 个子类、`ParkingSpot` 及 3 个子类、`Ticket`、`ParkingRecord`、4 个枚举、2 个模型异常、模型层单元测试 |
-| **Wendong YANG** | [@PeterYang-hub](https://github.com/PeterYang-hub) | **业务服务与计费策略**：`FeeStrategy` 及 3 个实现、`FeeStrategyFactory`、`SpotAllocationPolicy` 及两个实现、`ParkingLotService`、`PaymentService`、4 个业务异常、服务层与策略层单元测试 |
-| **Haoyu JIANG** | [@infinitemelancholy](https://github.com/infinitemelancholy) | **持久化、控制台界面与集成**：`ParkingRepository` 及文件实现、`RepositoryException`、`InvalidInputException`、`InputValidator`、`ConsoleUI`、`ConsolePaymentService`、`Main`、集成测试、README 与文档 |
+| **DONG YIFEI** | [@3314621344](https://github.com/3314621344) | **Domain model and spot matching**: `Vehicle` and its 4 subclasses, `ParkingSpot` and its 3 subclasses, `Ticket`, `ParkingRecord`, the 4 enums, the 2 model exceptions, model unit tests |
+| **Wendong YANG** | [@PeterYang-hub](https://github.com/PeterYang-hub) | **Business service and fee strategies**: `FeeStrategy` and its 3 implementations, `FeeStrategyFactory`, `SpotAllocationPolicy` and its implementation, `ParkingLotService`, `PaymentService`, the 4 business exceptions, service and policy unit tests |
+| **Haoyu JIANG** | [@infinitemelancholy](https://github.com/infinitemelancholy) | **Persistence, console UI and integration**: `ParkingRepository` and its file implementation, `RepositoryException`, `InvalidInputException`, `InputValidator`, `ConsoleUI`, `ConsolePaymentService`, `Main`, integration tests, README and documentation |
 
-### 代码归属
+### Code ownership by package
 
-| 包 | 负责人 |
+| Package | Owner |
 |---|---|
 | `parking.model` | A |
-| `parking.policy`、`parking.service` | B |
-| `parking.repository`、`parking.ui`、`parking.util`、`parking.Main` | C |
+| `parking.policy`, `parking.service` | B |
+| `parking.repository`, `parking.ui`, `parking.util`, `parking.Main` | C |
 
-异常按抛出者归属：A 两个、B 四个、C 两个。
-
-### 集成过程
-
-三人各自在 `A` / `B` / `C` 分支上开发，契约（枚举值、方法名、参数、返回值、异常名）第一天冻结。集成时合并到 `main`：
-
-- 模型包在三条分支上**逐字节相同**，说明契约执行到位；
-- 唯一冲突是 `ParkingRepository` 的 add/add（B 需要 `findAllActiveTickets()`，C 写成 `default` 方法返回空列表），已统一为抽象方法并由 `FileParkingRepository` 实现；
-- 集成后跑出 2 个失败测试，定位为服务层车位释放的对象身份缺陷，已修复；
-- 集成后又补了 `PreferredSpotAllocationPolicy`，让模型层早已提供的 `getPreferredSpotType()` 真正参与选位（见 [docs/OOD.md](docs/OOD.md) 5.3）。
+Exceptions are attributed to whoever throws them: A two, B four, C two.
 
 ---
 
-## 演示步骤
+## Demo Steps
 
-完整演示脚本见 [docs/demo-script.md](docs/demo-script.md)，也可以直接运行：
+The full script is in [docs/demo-script.md](docs/demo-script.md). The one-command version:
 
 ```powershell
 .\demo.ps1
 ```
 
-该脚本会自动依次完成：查询空位 → 三种车型入场 → 查询在场 → 逐台出场（含计费）→ 查询记录 → 查询总收入 → 重启验证数据恢复，并把每一步的真实输出打印出来。
+The script runs the whole flow in order — show free spots → park three vehicle types → list parked
+vehicles → check each one out with its fee → show records → show total revenue → restart to prove
+data recovery — and prints the real output of every step.
 
-### 手工演示流程
+### Manual walkthrough
 
-| 步骤 | 操作 | 预期结果 |
+| Step | Action | Expected result |
 |---|---|---|
-| 1 | 选 `1` 查空车位 | 显示 14 个空车位（C01–C08、L01–L02、E01–E04） |
-| 2 | 选 `2`，车型 `1`（小汽车），车牌 `HK1234` | `Parked: spot C01` |
-| 3 | 选 `2`，车型 `3`（卡车），车牌 `HK8888` | 分到 `L01`（卡车只能停大型车位） |
-| 4 | 选 `2`，车型 `4`（电动车），车牌 `HK7777` | 分到 `E01`（偏好充电车位，优先级高于"第一个可用"） |
-| 5 | 选 `4` 查在场车辆 | 列出 3 台车 |
-| 6 | 选 `3`，车牌 `HK1234`，计费 `1`（小时），出场时间填 `2026-12-02 23:13` | 应付 15.00 HKD（3 小时 × 5.0） |
-| 7 | 支付输入 `y` | 出场成功，显示票据、车位、费用 |
-| 8 | 选 `5` 查停车记录 | 记录数 1，费用 15.00 HKD |
-| 9 | 选 `6` 查总收入 | `Total revenue: 15.00 HKD` |
-| 10 | 选 `7` 退出，然后**重新运行程序** | 剩余 2 台车仍在场，车位状态与记录均恢复 |
+| 1 | choose `1` to list free spots | 14 free spots (C01–C08, L01–L02, E01–E04) |
+| 2 | choose `2`, vehicle type `1` (car), plate `HK1234` | `Parked: spot C01` |
+| 3 | choose `2`, vehicle type `3` (truck), plate `HK8888` | allocated `L01` (a truck can only use a large spot) |
+| 4 | choose `2`, vehicle type `4` (electric car), plate `HK7777` | allocated `E01` (preferred charging spot, ahead of plain first-fit) |
+| 5 | choose `4` to list parked vehicles | 3 vehicles listed |
+| 6 | choose `3`, plate `HK1234`, fee type `1` (hourly), exit time `2026-12-02 23:13` | amount due 15.00 HKD (3 h × 5.0) |
+| 7 | answer `y` to payment | check-out succeeds, ticket, spot and fee printed |
+| 8 | choose `5` to list records | 1 record, fee 15.00 HKD |
+| 9 | choose `6` to show revenue | `Total revenue: 15.00 HKD` |
+| 10 | choose `7` to quit, then **run the program again** | the remaining 2 vehicles are still parked; spot state and records are restored |
 
-### 异常演示
+### Exception demo
 
-| 输入 | 预期提示 |
+| Input | Expected message |
 |---|---|
-| 菜单输入 `abc` 或 `9` | `[Input error] Invalid input: please enter a number between 1 and 7.` |
-| 车牌输入空 | `[Input error] Plate number cannot be empty.` |
-| 重复入同一车牌 | `[Error] Vehicle HK1234 is already parked` |
-| 出场一个没入场的车牌 | `[Error] Vehicle XXX is not parked` |
+| menu input `abc` or `9` | `[Input error] Invalid input: please enter a number between 1 and 7.` |
+| blank plate | `[Input error] Plate number cannot be empty.` |
+| check in the same plate twice | `[Error] Vehicle HK1234 is already parked` |
+| check out a plate that is not parked | `[Error] Vehicle XXX is not parked` |
 
 ---
 
-## 测试结果
+## Test Results
 
 ```bash
 mvn test
@@ -552,8 +577,8 @@ mvn test
 [INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0
 [INFO] Running parking.model.ModelTest
 [INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0
-[INFO] Running parking.policy.PreferredSpotAllocationPolicyTest
-[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Running parking.policy.SpotAllocationPolicyTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0
 [INFO] Running parking.repository.FileParkingRepositoryTest
 [INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0
 [INFO] Running parking.service.ParkingLotServiceTest
@@ -561,17 +586,17 @@ mvn test
 [INFO] Running parking.ui.InputValidatorTest
 [INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0
 [INFO]
-[INFO] Tests run: 56, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 59, Failures: 0, Errors: 0, Skipped: 0
 [INFO] BUILD SUCCESS
 ```
 
-| 测试类 | 数量 | 覆盖内容 |
+| Test class | Count | Coverage |
 |---|---|---|
-| `model.ModelTest` (A) | 9 | 小汽车停普通位、卡车停普通位失败、电动车停充电位、小汽车停充电位失败、已占用再停车抛异常、释放后恢复可用、票据关闭状态、重复车牌相等、空车牌拒绝 |
-| `policy.PreferredSpotAllocationPolicyTest` (B) | 9 | 电动车优先充电位、小汽车取普通位、卡车跳普通位取大型位、摩托车取普通位、充电位满时回退普通位、偏好不越过兼容规则、跳过已占用的偏好位、无位可停抛异常、释放后偏好位可再次命中 |
-| `service.ParkingLotServiceTest` (B) | 9 | 正常入场分配、重复入场抛异常、车位满抛异常、未入场出场抛异常、小时计费进位、日租跨天、会员为 0、支付失败抛异常、出场后状态全量更新 |
-| `repository.FileParkingRepositoryTest` (C) | 10 | 启动建文件、票据存取、同车牌覆盖、删除票据、记录存取、车位状态还原、损坏文件抛异常、缺失文件重建 |
-| `ui.InputValidatorTest` (C) | 12 | 车牌非空/长度/空格、菜单数字范围、日期格式、车型与计费类型选项 |
-| `integration.ParkingFlowIntegrationTest` (C) | 7 | 入场→查空位→出场→记录增加→收入增加、重复车牌、车位满、未知车辆出场、支付失败保留车位、重启恢复车位与记录、重启恢复在场票据 |
+| `model.ModelTest` (A) | 9 | car parks in compact, truck fails in compact, electric car in charging spot, car fails in charging spot, occupying an occupied spot throws, releasing restores availability, ticket closes correctly, equal plates are equal, blank plate rejected |
+| `policy.SpotAllocationPolicyTest` (B) | 12 | electric car prefers charging spot, car takes compact, truck skips compact for large, motorcycle takes compact, electric car falls back to compact when charging full, preference never overrides compatibility, occupied preferred spot skipped, no spot throws, released preferred spot is reused, first-fit unchanged for car / car takes second compact / motorcycle |
+| `service.ParkingLotServiceTest` (B) | 9 | normal check-in allocates a spot, duplicate check-in throws, full lot throws, unknown check-out throws, hourly rounds up, daily across days, member is 0, payment failure throws, state fully updated after check-out |
+| `repository.FileParkingRepositoryTest` (C) | 10 | creates file on start, ticket round-trip, same plate overwritten, ticket removed, record round-trip, spot state restored, corrupted file throws, missing file recreated |
+| `ui.InputValidatorTest` (C) | 12 | blank/too-long/whitespace plate, menu number range, date format, vehicle type and fee type options |
+| `integration.ParkingFlowIntegrationTest` (C) | 7 | check-in → free spots → check-out → record added → revenue added, duplicate plate, full lot, unknown vehicle check-out, payment failure keeps the spot, restart restores spots and records, restart restores active tickets |
 
-**56 个测试全部通过。**
+**All 59 tests pass.**

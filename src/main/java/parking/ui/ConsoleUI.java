@@ -34,6 +34,12 @@ public class ConsoleUI{
         boolean running=true;
         while(running){
             printMenu();
+            if(!scanner.hasNextLine()){
+                // End of input: the console has been closed or piped to EOF.
+                // Leave the loop instead of spinning on the same failure.
+                System.out.println("End of input, exiting.");
+                break;
+            }
             try{
                 int choice=InputValidator.readMenuOption(scanner,1,7);
                 switch(choice){

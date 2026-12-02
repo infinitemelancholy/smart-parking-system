@@ -119,7 +119,7 @@ Parked: ticket d166c135, spot E01, entry 2026-12-02 20:13
 
 > **讲解点（这是分配策略的亮点）**：电动车被分到**充电车位 E01**，跳过了排在前面、同样可停的普通车位 C02。
 >
-> 原因是 `Main` 装配的是 `PreferredSpotAllocationPolicy`：它先按 `vehicle.getPreferredSpotType()` 找偏好类型的车位（电动车 → `EV`），偏好车位用尽后才回退到"第一个可用且能停"的车位。
+> 原因是 `FirstFitSpotAllocationPolicy` 分两趟选位：先按 `vehicle.getPreferredSpotType()` 找偏好类型的车位（电动车 → `EV`），偏好车位用尽后才回退到"第一个可用且能停"的车位。
 >
 > 偏好趟**同样要过 `canPark()` 校验**，所以偏好只是排序提示，不能突破兼容规则——卡车偏好 `LARGE`，但它在普通位上 `canPark()` 返回 `false`，绝不会被偏好"带进"普通位。
 >

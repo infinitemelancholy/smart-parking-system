@@ -107,6 +107,45 @@ public class ParkingFlowIntegrationTest{
         assertEquals(3,restartedService.getAvailableSpots().size());
         assertTrue(restartedService.findActiveTicket("B12345").isPresent());
     }
+    @Test
+    void startStopsAtEndOfInputInsteadOfSpinning(){
+        // Regression guard: reading an exhausted Scanner used to raise
+        // InvalidInputException, which start() caught and then retried forever,
+        // flooding the console. start() must return on end of input.
+        // One real option is consumed, then the script runs out: the loop must
+        // stop there rather than re-prompting forever.
+        String output=runUi("1\n");
+        assertTrue(output.contains("===== Smart Parking System ====="));
+        assertEquals(2,countOccurrences(output,"Choose an option:"));
+        assertTrue(output.contains("End of input, exiting."));
+    }
+    @Test
+    void startHandlesQuitOption(){
+        String output=runUi("6\n7\n");
+        assertTrue(output.contains("Total revenue"));
+        assertEquals(2,countOccurrences(output,"Choose an option:"));
+    }
+    private String runUi(String scriptedInput){
+        java.io.PrintStream original=System.out;
+        java.io.ByteArrayOutputStream buffer=new java.io.ByteArrayOutputStream();
+        try{
+            System.setOut(new java.io.PrintStream(buffer,true,java.nio.charset.StandardCharsets.UTF_8));
+            ParkingLotService flowService=newService(repository,spots,amount->true);
+            new parking.ui.ConsoleUI(flowService,new java.util.Scanner(scriptedInput)).start();
+        }finally{
+            System.setOut(original);
+        }
+        return buffer.toString(java.nio.charset.StandardCharsets.UTF_8);
+    }
+    private static int countOccurrences(String text,String needle){
+        int count=0;
+        int index=text.indexOf(needle);
+        while(index>=0){
+            count++;
+            index=text.indexOf(needle,index+needle.length());
+        }
+        return count;
+    }
     private ParkingLotService newService(ParkingRepository parkingRepository,List<ParkingSpot> parkingSpots,PaymentService paymentService){
         return new ParkingLotService(parkingRepository,new FirstFitSpotAllocationPolicy(),new FeeStrategyFactory(),parkingSpots,paymentService);
     }

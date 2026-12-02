@@ -31,6 +31,10 @@ persistence and centralised exception handling.
 | JDK | 21 or above |
 | Maven | 3.8 or above |
 
+The design report is committed as [docs/report.pdf](docs/report.pdf). It is
+generated from `docs/report.typ` with Typst; run `./build-report.ps1` after
+editing the source.
+
 ### Build
 
 ```bash
@@ -40,16 +44,12 @@ mvn clean package
 ### Run
 
 ```bash
-# Option 1 (recommended): Maven exec
-mvn exec:java -Dexec.mainClass=parking.Main
-
-# Option 2: java -cp
-mvn clean package
-java -cp target/classes parking.Main
-
-# Option 3: executable jar
+# Option 1 (recommended): build once, then run the executable jar
 mvn clean package
 java -jar target/parking-system-1.0-SNAPSHOT.jar
+
+# Option 2: run the compiled classes directly
+java -cp target/classes parking.Main
 ```
 
 By default data is written to `data/` under the working directory. A custom directory can be
@@ -377,6 +377,15 @@ exitVehicle(plate, feeType, exitTime)
 > The fix looks the managed instance up by `spotId` before releasing it. The defect was caught by
 > C's integration test `ParkingFlowIntegrationTest` and is covered by a regression test.
 
+> **Note (a second defect that was found and fixed):** when standard input reached end of file — for
+> example `java -jar ... < /dev/null`, or a closed terminal — `InputValidator.readLine` raised
+> `InvalidInputException`, which `ConsoleUI.start` caught and then retried. The menu reprinted
+> forever in a tight loop.
+>
+> The fix checks `scanner.hasNextLine()` before prompting and leaves the loop with
+> `End of input, exiting.`, so the process terminates with status 0. Covered by two regression tests
+> in `ParkingFlowIntegrationTest`.
+
 ### Payment failure
 
 Payment happens **before** the ticket is closed and the spot released, so on failure:
@@ -574,7 +583,7 @@ mvn test
 
 ```text
 [INFO] Running parking.integration.ParkingFlowIntegrationTest
-[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0
 [INFO] Running parking.model.ModelTest
 [INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0
 [INFO] Running parking.policy.SpotAllocationPolicyTest
@@ -586,7 +595,7 @@ mvn test
 [INFO] Running parking.ui.InputValidatorTest
 [INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0
 [INFO]
-[INFO] Tests run: 59, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 61, Failures: 0, Errors: 0, Skipped: 0
 [INFO] BUILD SUCCESS
 ```
 
@@ -597,6 +606,6 @@ mvn test
 | `service.ParkingLotServiceTest` (B) | 9 | normal check-in allocates a spot, duplicate check-in throws, full lot throws, unknown check-out throws, hourly rounds up, daily across days, member is 0, payment failure throws, state fully updated after check-out |
 | `repository.FileParkingRepositoryTest` (C) | 10 | creates file on start, ticket round-trip, same plate overwritten, ticket removed, record round-trip, spot state restored, corrupted file throws, missing file recreated |
 | `ui.InputValidatorTest` (C) | 12 | blank/too-long/whitespace plate, menu number range, date format, vehicle type and fee type options |
-| `integration.ParkingFlowIntegrationTest` (C) | 7 | check-in → free spots → check-out → record added → revenue added, duplicate plate, full lot, unknown vehicle check-out, payment failure keeps the spot, restart restores spots and records, restart restores active tickets |
+| `integration.ParkingFlowIntegrationTest` (C) | 9 | check-in → free spots → check-out → record added → revenue added, duplicate plate, full lot, unknown vehicle check-out, payment failure keeps the spot, restart restores spots and records, restart restores active tickets, menu loop exits at end of input |
 
-**All 59 tests pass.**
+**All 61 tests pass.**

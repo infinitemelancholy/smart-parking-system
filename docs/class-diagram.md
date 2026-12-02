@@ -203,6 +203,9 @@ classDiagram
     class FirstFitSpotAllocationPolicy {
         +allocate(Vehicle, List~ParkingSpot~) ParkingSpot
     }
+    class PreferredSpotAllocationPolicy {
+        +allocate(Vehicle, List~ParkingSpot~) ParkingSpot
+    }
 
     class PaymentService {
         <<interface>>
@@ -214,6 +217,7 @@ classDiagram
     FeeStrategy <|.. MemberFeeStrategy
     FeeStrategyFactory ..> FeeStrategy : creates
     SpotAllocationPolicy <|.. FirstFitSpotAllocationPolicy
+    SpotAllocationPolicy <|.. PreferredSpotAllocationPolicy
 
     ParkingLotService --> SpotAllocationPolicy
     ParkingLotService --> FeeStrategyFactory
@@ -365,7 +369,7 @@ sequenceDiagram
     actor U as 用户
     participant UI as ConsoleUI
     participant S as ParkingLotService
-    participant P as FirstFitSpotAllocationPolicy
+    participant P as PreferredSpotAllocationPolicy
     participant R as FileParkingRepository
     participant Pay as ConsolePaymentService
 
@@ -375,7 +379,7 @@ sequenceDiagram
     S->>R: findActiveTicketByPlate(plate)
     R-->>S: Optional.empty
     S->>P: allocate(vehicle, spots)
-    P-->>S: CompactSpot C01
+    P-->>S: EvSpot / CompactSpot
     S->>S: spot.park(vehicle)
     S->>R: saveActiveTicket(ticket)
     S->>R: saveSpots(spots)

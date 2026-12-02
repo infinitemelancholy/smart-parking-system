@@ -131,7 +131,7 @@ ParkingSpot.canPark(vehicle)
 
 `ParkingSpot.canPark()` 不知道也不关心传入的是什么车型。调用 `vehicle.canParkIn(this)` 时，JVM 在运行时根据 `vehicle` 的实际类型分派到 `Car`、`Truck`、`ElectricCar` 或 `Motorcycle` 的实现。
 
-**服务层因此没有任何车型判断。** `FirstFitSpotAllocationPolicy` 的全部逻辑是：
+**服务层因此没有任何车型判断。** 最简策略 `FirstFitSpotAllocationPolicy` 的全部逻辑是：
 
 ```java
 return spots.stream()
@@ -140,6 +140,8 @@ return spots.stream()
         .findFirst()
         .orElseThrow(() -> new NoAvailableSpotException(...));
 ```
+
+实际装配的 `PreferredSpotAllocationPolicy` 在此之上多了一趟偏好筛选（见 5.3），但**同样没有任何车型判断**——它只读 `vehicle.getPreferredSpotType()` 这个多态返回值。
 
 新增车型只需新增一个 `Vehicle` 子类，本方法与整个服务层**一行都不用改**。这是开闭原则的体现。
 
@@ -179,7 +181,7 @@ private ParkingSpot createSpot(String spotId, SpotType type) {
 | 接口 | 定义者 | 实现类 | 解耦了什么 |
 |---|---|---|---|
 | `FeeStrategy` | B | `HourlyFeeStrategy`、`DailyFeeStrategy`、`MemberFeeStrategy` | 计费算法 |
-| `SpotAllocationPolicy` | B | `FirstFitSpotAllocationPolicy` | 车位分配算法 |
+| `SpotAllocationPolicy` | B | `PreferredSpotAllocationPolicy`、`FirstFitSpotAllocationPolicy` | 车位分配算法 |
 | `PaymentService` | B | `ConsolePaymentService` | 支付渠道（服务层不碰 `Scanner`） |
 | `ParkingRepository` | C | `FileParkingRepository` | 存储介质（服务层不碰 `java.nio.file`） |
 
@@ -242,17 +244,36 @@ public class FeeStrategyFactory {
 ### 5.3 车位分配策略
 
 ```text
-        «interface»
-        SpotAllocationPolicy
-        +allocate(Vehicle, List<ParkingSpot>): ParkingSpot
-             ▲
-             │
-   FirstFitSpotAllocationPolicy     ← 第一个可用的车位
+                        «interface»
+                        SpotAllocationPolicy
+                        +allocate(Vehicle, List<ParkingSpot>): ParkingSpot
+                             ▲                    ▲
+                             │                    │
+   PreferredSpotAllocationPolicy          FirstFitSpotAllocationPolicy
+   首选偏好车位，回退到可停车位                只取第一个可停车位
+   （Main 默认装配）                          （最简实现，保留作对比）
 ```
 
-分配策略被抽象成接口，意味着将来可以加入"最优匹配"（优先分配偏好车位类型）、"分区优先"等算法，而 `ParkingLotService` 完全不必知晓。
+两个实现共用同一个接口，`Main` 里换一行就能切换，`ParkingLotService` 完全不必知晓。
 
-> 说明：`Vehicle.getPreferredSpotType()` 已声明并在各子类中实现（`Car`/`Motorcycle` → `COMPACT`，`Truck` → `LARGE`，`ElectricCar` → `EV`），是为后续"最优匹配"策略预留的扩展点。当前 `FirstFitSpotAllocationPolicy` 只要求"可用且能停"，不消费该偏好，因此电动车可能被分配到普通车位而非充电车位。
+**`PreferredSpotAllocationPolicy` 的两趟匹配：**
+
+1. **偏好趟** —— 找第一个"可用、类型等于 `vehicle.getPreferredSpotType()`、且 `canPark()` 为真"的车位。这是电动车能拿到充电位的原因。
+2. **回退趟** —— 偏好车位用尽时，退回"第一个可用且能停"的车位。**电动车在充电位满时仍可停普通位**，不会被拒之门外；卡车则因为 `canParkIn()` 只认 `LARGE`，回退趟也拿不到普通位，规则不会被偏好破坏。
+
+关键点是：**偏好趟同样受 `canPark()` 约束**。偏好只是排序提示，永远不能覆盖硬性兼容规则，因此卡车"偏好 `LARGE`"绝不会让它停进普通位。
+
+实测效果（默认车位表，C01 已被小汽车占用）：
+
+```text
+小汽车 HK1234 → C01   （偏好 COMPACT）
+卡车   HK8888 → L01   （偏好 LARGE，跳过全部普通位）
+电动车 HK7777 → E01   （偏好 EV，跳过 C02）
+```
+
+> 若把 `Main` 中的策略换回 `FirstFitSpotAllocationPolicy`，电动车会拿到 C02（第一个可停的普通位）——这仍然合法，只是没有利用充电位。任务书只要求"第一个可用车位"，偏好匹配是在其之上的增强。
+
+分配策略被抽象成接口，意味着将来还可以加入"分区优先""就近分配"等算法，而 `ParkingLotService` 完全不必知晓。
 
 ---
 
@@ -330,7 +351,7 @@ try {
 | 项 | 现状 | 说明 |
 |---|---|---|
 | 费率硬编码 | `HOURLY_RATE = 5.0`、`DAILY_RATE = 30.0` 写在策略类常量里 | 若要可配置，应移入配置对象或构造器参数 |
-| 车位偏好未生效 | `getPreferredSpotType()` 已实现但未被消费 | 预留扩展点，见 5.3 说明 |
+| 车位偏好 | `PreferredSpotAllocationPolicy` 按 `getPreferredSpotType()` 优先匹配，用尽后回退 | 若要关闭，把 `Main` 换回 `FirstFitSpotAllocationPolicy` |
 | 租约/并发 | 无并发控制 | 单用户控制台程序，不需要 |
 | 停车场容量 | 固定 14 个默认车位 | `Main` 中的常量可调 |
 | 数据文件并发 | 无文件锁 | 单进程场景足够 |

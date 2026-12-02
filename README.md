@@ -94,7 +94,7 @@ smart-parking-system/
     │   │   ├── FeeStrategy.java  HourlyFeeStrategy.java
     │   │   ├── DailyFeeStrategy.java  MemberFeeStrategy.java
     │   │   ├── FeeStrategyFactory.java
-    │   │   ├── SpotAllocationPolicy.java  FirstFitSpotAllocationPolicy.java
+    │   │   ├── SpotAllocationPolicy.java  FirstFit / PreferredSpotAllocationPolicy.java
     │   ├── service/                     ← B：业务服务
     │   │   ├── ParkingLotService.java
     │   │   └── PaymentService.java      支付接口
@@ -206,11 +206,13 @@ public boolean canParkIn(ParkingSpot spot) {
 }
 ```
 
-`ParkingLotService` 分配车位时只写：
+分配车位时代码只写：
 
 ```java
 spot.canPark(vehicle)   // 不知道、也不需要知道具体是什么车型
 ```
+
+`PreferredSpotAllocationPolicy` 额外读一次 `vehicle.getPreferredSpotType()`（同样是多态调用），两层都**没有任何 `instanceof` 或 `switch` 车型判断**。
 
 新增一个车型（例如公交车）只需新增一个 `Vehicle` 子类，**不需要修改任何已有代码**——这正是开闭原则（OCP）的体现。
 
@@ -219,7 +221,7 @@ spot.canPark(vehicle)   // 不知道、也不需要知道具体是什么车型
 | 接口 | 定义者 | 实现者 | 作用 |
 |---|---|---|---|
 | `FeeStrategy` | B | `HourlyFeeStrategy` / `DailyFeeStrategy` / `MemberFeeStrategy` | 计费可替换 |
-| `SpotAllocationPolicy` | B | `FirstFitSpotAllocationPolicy` | 分配算法可替换 |
+| `SpotAllocationPolicy` | B | `FirstFitSpotAllocationPolicy`、`PreferredSpotAllocationPolicy` | 分配算法可替换 |
 | `PaymentService` | B | `ConsolePaymentService` | 服务层不依赖控制台 |
 | `ParkingRepository` | C | `FileParkingRepository` | 服务层不依赖文件系统 |
 
@@ -236,7 +238,7 @@ spot.canPark(vehicle)   // 不知道、也不需要知道具体是什么车型
 ParkingLotService ──┬──► FeeStrategyFactory ──► FeeStrategy ──┬──► HourlyFeeStrategy
                     │                                        ├──► DailyFeeStrategy
                     │                                        └──► MemberFeeStrategy
-                    └──► SpotAllocationPolicy ──────────────► FirstFitSpotAllocationPolicy
+                    └──► SpotAllocationPolicy ──────────────► PreferredSpotAllocationPolicy
 ```
 
 上下文（`ParkingLotService`）在运行时通过工厂选择具体策略，策略之间互不感知。
@@ -280,12 +282,21 @@ Vehicle (abstract)                ParkingSpot (abstract)
 
 ### 车位匹配规则
 
-| 车辆类型 | 可停车位类型 |
-|---|---|
-| `Car`（小汽车） | `COMPACT` |
-| `Motorcycle`（摩托车） | `COMPACT` |
-| `Truck`（卡车） | `LARGE` |
-| `ElectricCar`（电动车） | `EV`、`COMPACT` |
+| 车辆类型 | 可停车位类型 | 偏好类型 |
+|---|---|---|
+| `Car`（小汽车） | `COMPACT` | `COMPACT` |
+| `Motorcycle`（摩托车） | `COMPACT` | `COMPACT` |
+| `Truck`（卡车） | `LARGE` | `LARGE` |
+| `ElectricCar`（电动车） | `EV`、`COMPACT` | `EV` |
+
+**选位算法（`PreferredSpotAllocationPolicy`，`Main` 默认装配）：**
+
+1. **偏好趟**：第一个"可用、类型 = 偏好类型、且 `canPark()` 为真"的车位；
+2. **回退趟**：偏好趟找不到时，退回第一个"可用且 `canPark()` 为真"的车位。
+
+因此电动车会拿到充电车位 E01，而不是排在前面、同样可停的 C02；充电位满时它仍能停普通位，不会被拒之门外。偏好趟同样经过 `canPark()` 校验，所以**偏好不会突破兼容规则**——卡车偏好 `LARGE`，但绝不会因此进入普通位。
+
+`FirstFitSpotAllocationPolicy` 保留了"只取第一个可用车位"的纯贪心行为（电动车在这种情况下会拿到 C02），`Main` 里换一行即可切回。两者都满足任务书"第一个可用车位"的硬性要求。
 
 ### 核心不变式
 
@@ -365,7 +376,7 @@ exitVehicle(plate, feeType, exitTime)
 ```text
 车位编号,车位类型,是否占用(1/0),当前车牌,当前车型
 C01,COMPACT,0,,
-C02,COMPACT,1,HK1234,CAR
+C01,COMPACT,1,HK1234,CAR
 L01,LARGE,0,,
 E01,EV,0,,
 ```
@@ -470,7 +481,7 @@ try {
 | 成员 | GitHub | 负责内容 |
 |---|---|---|
 | **DONG YIFEI** | [@3314621344](https://github.com/3314621344) | **领域模型与车位匹配**：`Vehicle` 及 4 个子类、`ParkingSpot` 及 3 个子类、`Ticket`、`ParkingRecord`、4 个枚举、2 个模型异常、模型层单元测试 |
-| **Wendong YANG** | [@PeterYang-hub](https://github.com/PeterYang-hub) | **业务服务与计费策略**：`FeeStrategy` 及 3 个实现、`FeeStrategyFactory`、`SpotAllocationPolicy`、`ParkingLotService`、`PaymentService`、4 个业务异常、服务层单元测试 |
+| **Wendong YANG** | [@PeterYang-hub](https://github.com/PeterYang-hub) | **业务服务与计费策略**：`FeeStrategy` 及 3 个实现、`FeeStrategyFactory`、`SpotAllocationPolicy` 及两个实现、`ParkingLotService`、`PaymentService`、4 个业务异常、服务层与策略层单元测试 |
 | **Haoyu JIANG** | [@infinitemelancholy](https://github.com/infinitemelancholy) | **持久化、控制台界面与集成**：`ParkingRepository` 及文件实现、`RepositoryException`、`InvalidInputException`、`InputValidator`、`ConsoleUI`、`ConsolePaymentService`、`Main`、集成测试、README 与文档 |
 
 ### 代码归属
@@ -489,7 +500,8 @@ try {
 
 - 模型包在三条分支上**逐字节相同**，说明契约执行到位；
 - 唯一冲突是 `ParkingRepository` 的 add/add（B 需要 `findAllActiveTickets()`，C 写成 `default` 方法返回空列表），已统一为抽象方法并由 `FileParkingRepository` 实现；
-- 集成后跑出 2 个失败测试，定位为服务层车位释放的对象身份缺陷，已修复。
+- 集成后跑出 2 个失败测试，定位为服务层车位释放的对象身份缺陷，已修复；
+- 集成后又补了 `PreferredSpotAllocationPolicy`，让模型层早已提供的 `getPreferredSpotType()` 真正参与选位（见 [docs/OOD.md](docs/OOD.md) 5.3）。
 
 ---
 
@@ -510,7 +522,7 @@ try {
 | 1 | 选 `1` 查空车位 | 显示 14 个空车位（C01–C08、L01–L02、E01–E04） |
 | 2 | 选 `2`，车型 `1`（小汽车），车牌 `HK1234` | `Parked: spot C01` |
 | 3 | 选 `2`，车型 `3`（卡车），车牌 `HK8888` | 分到 `L01`（卡车只能停大型车位） |
-| 4 | 选 `2`，车型 `4`（电动车），车牌 `HK7777` | 分到 `C02`（第一个可用且能停的车位；电动车也能停普通位） |
+| 4 | 选 `2`，车型 `4`（电动车），车牌 `HK7777` | 分到 `E01`（偏好充电车位，优先级高于"第一个可用"） |
 | 5 | 选 `4` 查在场车辆 | 列出 3 台车 |
 | 6 | 选 `3`，车牌 `HK1234`，计费 `1`（小时），出场时间填 `2026-12-02 23:13` | 应付 15.00 HKD（3 小时 × 5.0） |
 | 7 | 支付输入 `y` | 出场成功，显示票据、车位、费用 |
@@ -540,6 +552,8 @@ mvn test
 [INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0
 [INFO] Running parking.model.ModelTest
 [INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Running parking.policy.PreferredSpotAllocationPolicyTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0
 [INFO] Running parking.repository.FileParkingRepositoryTest
 [INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0
 [INFO] Running parking.service.ParkingLotServiceTest
@@ -547,16 +561,17 @@ mvn test
 [INFO] Running parking.ui.InputValidatorTest
 [INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0
 [INFO]
-[INFO] Tests run: 47, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 56, Failures: 0, Errors: 0, Skipped: 0
 [INFO] BUILD SUCCESS
 ```
 
 | 测试类 | 数量 | 覆盖内容 |
 |---|---|---|
 | `model.ModelTest` (A) | 9 | 小汽车停普通位、卡车停普通位失败、电动车停充电位、小汽车停充电位失败、已占用再停车抛异常、释放后恢复可用、票据关闭状态、重复车牌相等、空车牌拒绝 |
+| `policy.PreferredSpotAllocationPolicyTest` (B) | 9 | 电动车优先充电位、小汽车取普通位、卡车跳普通位取大型位、摩托车取普通位、充电位满时回退普通位、偏好不越过兼容规则、跳过已占用的偏好位、无位可停抛异常、释放后偏好位可再次命中 |
 | `service.ParkingLotServiceTest` (B) | 9 | 正常入场分配、重复入场抛异常、车位满抛异常、未入场出场抛异常、小时计费进位、日租跨天、会员为 0、支付失败抛异常、出场后状态全量更新 |
 | `repository.FileParkingRepositoryTest` (C) | 10 | 启动建文件、票据存取、同车牌覆盖、删除票据、记录存取、车位状态还原、损坏文件抛异常、缺失文件重建 |
 | `ui.InputValidatorTest` (C) | 12 | 车牌非空/长度/空格、菜单数字范围、日期格式、车型与计费类型选项 |
 | `integration.ParkingFlowIntegrationTest` (C) | 7 | 入场→查空位→出场→记录增加→收入增加、重复车牌、车位满、未知车辆出场、支付失败保留车位、重启恢复车位与记录、重启恢复在场票据 |
 
-**47 个测试全部通过。**
+**56 个测试全部通过。**

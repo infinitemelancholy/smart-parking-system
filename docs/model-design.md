@@ -114,7 +114,7 @@ public boolean canParkIn(ParkingSpot spot) {
 
 **由此带来的效果：**
 
-- 服务层 `FirstFitSpotAllocationPolicy` 只有一行筛选 `spot.canPark(vehicle)`，**没有任何 `instanceof` 或 `switch` 车型判断**；
+- 服务层 `FirstFitSpotAllocationPolicy` 只有一行筛选 `spot.canPark(vehicle)`，**没有任何 `instanceof` 或 `switch` 车型判断**；`PreferredSpotAllocationPolicy` 也只多读一次 `getPreferredSpotType()` 这个多态返回值；
 - 新增车型（例如 `Bus`）只需新增一个 `Vehicle` 子类实现 `canParkIn()`，模型层、策略层、服务层、界面层**全部无需修改**；
 - 匹配规则与类型定义放在一起，读代码时不需要跨文件追踪。
 
@@ -141,9 +141,11 @@ public boolean canParkIn(ParkingSpot spot) {
 
 ### 一个值得注意的点
 
-当前 `FirstFitSpotAllocationPolicy` 采用"第一个可用且能停的车位"策略，**不消费 `getPreferredSpotType()`**。因此当普通车位排在充电车位之前时，电动车会被分到普通车位，而不是充电车位。
+`getPreferredSpotType()` **确实被消费了**。`Main` 默认装配的 `PreferredSpotAllocationPolicy` 分两趟选位：先找类型等于偏好类型的可用车位，找不到再回退到"第一个可用且能停"的车位。
 
-`getPreferredSpotType()` 是实现中预留的扩展点：若要把分配策略升级为"最优匹配"（电动车优先充电位、卡车优先大型位），只需在策略层读取该接口方法，模型层与其余各层都不用改。
+因此电动车会被分到充电车位（E01）而不是普通车位，卡车会跳过大片普通车位直接进大型位。偏好趟同样经过 `canPark()` 校验，所以偏好不会破坏兼容规则——卡车绝不会因"偏好 LARGE"而进入普通位。
+
+`FirstFitSpotAllocationPolicy` 保留了纯"第一个可用"的旧行为，`Main` 换一行即可切回，两者都满足任务的硬性要求。策略层单测 `PreferredSpotAllocationPolicyTest`（9 个用例）覆盖了偏好命中、回退、以及"偏好不得越权"三种情况。
 
 ---
 

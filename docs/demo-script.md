@@ -114,14 +114,16 @@ Parked: ticket 25aaa56c, spot L01, entry 2026-12-02 20:13
 **预期输出：**
 
 ```text
-Parked: ticket d166c135, spot C02, entry 2026-12-02 20:13
+Parked: ticket d166c135, spot E01, entry 2026-12-02 20:13
 ```
 
-> **讲解点（重要，容易被问）**：电动车被分到**普通车位 C02**，而不是充电车位 E01。
+> **讲解点（这是分配策略的亮点）**：电动车被分到**充电车位 E01**，跳过了排在前面、同样可停的普通车位 C02。
 >
-> 原因是分配策略按任务书要求实现为"**第一个可用且能停该车的车位**"（`FirstFitSpotAllocationPolicy`），不做偏好排序。车位列表顺序是 C01–C08、L01–L02、E01–E04，小汽车占了 C01，所以电动车拿到 C02。
+> 原因是 `Main` 装配的是 `PreferredSpotAllocationPolicy`：它先按 `vehicle.getPreferredSpotType()` 找偏好类型的车位（电动车 → `EV`），偏好车位用尽后才回退到"第一个可用且能停"的车位。
 >
-> 电动车确实**能**停普通车位（`ElectricCar.canParkIn()` 对 `COMPACT` 和 `EV` 都返回 `true`），所以这是合法结果。A 已在模型中提供 `getPreferredSpotType()`（电动车返回 `EV`）作为**扩展点**，若要把策略升级为"偏好优先"匹配，只需在 `FirstFitSpotAllocationPolicy` 中先筛偏好类型、再回退到普通匹配，模型层与其余各层都不用改。
+> 偏好趟**同样要过 `canPark()` 校验**，所以偏好只是排序提示，不能突破兼容规则——卡车偏好 `LARGE`，但它在普通位上 `canPark()` 返回 `false`，绝不会被偏好"带进"普通位。
+>
+> 若把 `Main` 换回 `FirstFitSpotAllocationPolicy`，电动车就会拿到 C02。两种实现都满足任务书"第一个可用车位"的硬性要求，偏好匹配是其上的增强。
 
 ---
 
@@ -135,7 +137,7 @@ Parked: ticket d166c135, spot C02, entry 2026-12-02 20:13
 Parked vehicles: 3
   66fc86d4  HK1234  CAR           spot C01  entry 2026-12-02 20:13
   25aaa56c  HK8888  TRUCK         spot L01  entry 2026-12-02 20:13
-  d166c135  HK7777  ELECTRIC_CAR  spot C02  entry 2026-12-02 20:13
+  d166c135  HK7777  ELECTRIC_CAR  spot E01  entry 2026-12-02 20:13
 ```
 
 ---
@@ -241,7 +243,7 @@ Total revenue: 15.00 HKD
 ```text
 Parked vehicles: 2
   25aaa56c  HK8888  TRUCK         spot L01  entry 2026-12-02 20:13
-  d166c135  HK7777  ELECTRIC_CAR  spot C02  entry 2026-12-02 20:13
+  d166c135  HK7777  ELECTRIC_CAR  spot E01  entry 2026-12-02 20:13
 ```
 
 输入 `1` 查空位：
@@ -294,7 +296,7 @@ C02,COMPACT,0,,
 ...
 L01,LARGE,1,HK8888,TRUCK
 ...
-C02,COMPACT,1,HK7777,ELECTRIC_CAR
+E01,EV,1,HK7777,ELECTRIC_CAR
 
 # data/records.txt
 66fc86d4,HK1234,C01,2026-12-02T20:13:11.2229567,2026-12-02T23:13:00,15.0,HOURLY

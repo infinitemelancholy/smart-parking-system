@@ -65,7 +65,7 @@
       [*Project*], [Smart Parking System],
       [*Language / build*], [Java 21, Apache Maven 3.9],
       [*Submission*], [Executable JAR, README, source code, this report],
-      [*Group representative*], [Jiang Haoyu],
+      [*Group representative*], [DONG YIFEI],
     )
   ]
 ]
@@ -148,9 +148,9 @@ system that the other two consume through a published interface.
 )[
   *Division of work.* The three packages `parking.model`, `parking.policy`
   and `parking.service` were written in parallel against interfaces that
-  were agreed before coding started. Member 3 integrated the branches,
-  resolved the two interface mismatches that surfaced, and owns the
-  submission.
+  were agreed before coding started. Member 3 integrated the branches and
+  resolved the two interface mismatches that surfaced; Member 1 is the group
+  representative and owns the submission.
 ]
 
 #heading(level: 2)[Contribution by component]

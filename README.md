@@ -31,9 +31,9 @@ persistence and centralised exception handling.
 | JDK | 21 or above |
 | Maven | 3.8 or above |
 
-The design report is committed as [docs/report.pdf](docs/report.pdf). It is
-generated from `docs/report.typ` with Typst; run `./build-report.ps1` after
-editing the source.
+The design report is not part of this repository. It is supplied as
+`report/report.pdf` alongside the submission archive and covers the system
+overview, the UML class diagram, the design rationale and the test results.
 
 ### Build
 
@@ -73,12 +73,6 @@ mvn test
 smart-parking-system/
 ├── pom.xml
 ├── README.md
-├── docs/
-│   ├── OOD.md                  OOD design note (inheritance / polymorphism / interfaces / strategy / exceptions)
-│   ├── class-diagram.md        full class diagram and sequence diagram (Mermaid)
-│   ├── model-design.md         Member A: one-page object model note
-│   └── demo-script.md          demo steps with expected output
-├── demo.ps1                    one-command demo script (runs the whole flow)
 ├── data/                       created automatically at runtime
 │   ├── spots.txt
 │   ├── active_tickets.txt
@@ -151,7 +145,7 @@ interfaces, and `ui` depends on `service` and `model`.
 
 ## Class Diagram
 
-The full diagram lives in [docs/class-diagram.md](docs/class-diagram.md). The core structure:
+The core structure:
 
 ```text
                     ┌──────────────────┐
@@ -184,7 +178,7 @@ The full diagram lives in [docs/class-diagram.md](docs/class-diagram.md). The co
 
 ## OOD Design
 
-Full write-up in [docs/OOD.md](docs/OOD.md). The key points:
+The key points:
 
 ### 1. Inheritance
 
@@ -276,7 +270,7 @@ Data is owned by the object that knows it best — "can this vehicle use this sp
 
 ## Object Model (Member A)
 
-Full version in [docs/model-design.md](docs/model-design.md).
+
 
 ### Inheritance
 
@@ -539,15 +533,9 @@ Exceptions are attributed to whoever throws them: A two, B four, C two.
 
 ## Demo Steps
 
-The full script is in [docs/demo-script.md](docs/demo-script.md). The one-command version:
-
-```powershell
-.\demo.ps1
-```
-
-The script runs the whole flow in order — show free spots → park three vehicle types → list parked
-vehicles → check each one out with its fee → show records → show total revenue → restart to prove
-data recovery — and prints the real output of every step.
+The walkthrough below runs the whole flow in order — show free spots → park three vehicle types →
+list parked vehicles → check each one out with its fee → show records → show total revenue →
+restart to prove data recovery.
 
 ### Manual walkthrough
 

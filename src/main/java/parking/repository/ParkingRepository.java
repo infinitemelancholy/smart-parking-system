@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Interface.java to edit this template
- */
 package parking.repository;
 
 import parking.model.ParkingRecord;
@@ -19,7 +15,7 @@ public interface ParkingRepository {
     List<ParkingRecord> findAllRecords();
     void saveSpots(List<ParkingSpot> spots);
     List<ParkingSpot> loadSpots();
-    
-    //new added
+
+    // Required by ParkingLotService.getActiveTickets(); implemented by FileParkingRepository.
     List<Ticket> findAllActiveTickets();
 }

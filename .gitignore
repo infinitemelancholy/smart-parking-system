@@ -5,3 +5,7 @@ target/
 *.iml
 .vscode/
 .DS_Store
+
+# 运行时生成的数据目录（演示产物不入库）
+data/
+demo_data/
